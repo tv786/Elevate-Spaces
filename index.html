@@ -1,0 +1,1551 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elevate Spaces - Door ERP & POS Management System</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- html2pdf.js CDN for PDF Download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brandNavy: 'var(--color-navy, #041625)',
+            brandGold: 'var(--color-gold, #BA8646)',
+            brandGoldHover: 'var(--color-gold-hover, #a3733a)',
+            brandLightGold: 'var(--color-light-gold, #f7f1e8)',
+            surfaceBg: 'var(--color-bg, #F8FAFC)'
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Firebase Compat SDK (works without a local server) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-surfaceBg text-slate-800 font-sans min-h-screen flex flex-col md:flex-row antialiased">
+
+  <!-- SIDEBAR NAVIGATION -->
+  <aside id="app-sidebar" class="w-full md:w-64 bg-brandNavy text-white flex-shrink-0 flex flex-col justify-between shadow-xl no-print relative">
+    <div>
+      <!-- Brand Header with Full Logo (Expanded) & Icon Logo (Collapsed) -->
+      <div class="sidebar-header-wrap p-4 border-b border-slate-800/80 flex items-center justify-between gap-2">
+        <div id="brand-full-logo-wrap" class="sidebar-hide-collapsed flex-1 min-w-0 flex items-center">
+          <img id="brand-full-logo-img" src="" alt="Full Logo" class="h-11 max-w-full object-contain rounded-lg">
+        </div>
+
+        <div id="brand-icon-logo-wrap" class="hidden w-10 h-10 bg-brandGold/15 items-center justify-center overflow-hidden flex-shrink-0">
+          <img id="brand-icon-logo-img" src="" alt="Icon Logo" class="w-full h-full object-contain p-1">
+        </div>
+
+        <button onclick="toggleSidebar()" id="sidebar-toggle-btn" class="hidden md:flex w-7 h-7 rounded-lg bg-slate-800/90 hover:bg-brandGold hover:text-brandNavy text-slate-300 items-center justify-center transition-colors flex-shrink-0" title="Collapse / Expand Sidebar">
+          <i id="sidebar-toggle-icon" class="fa-solid fa-angles-left text-xs"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="p-3 space-y-1.5">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" title="Dashboard" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 bg-brandGold text-brandNavy font-semibold shadow-md">
+          <i class="fa-solid fa-chart-pie w-5 text-center flex-shrink-0"></i>
+          <span class="sidebar-hide-collapsed truncate">Dashboard</span>
+        </button>
+
+        <button onclick="switchTab('inventory')" id="nav-inventory" title="Catalog & Stock" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <i class="fa-solid fa-boxes-stacked w-5 text-center flex-shrink-0"></i>
+          <span class="sidebar-hide-collapsed truncate">Catalog & Stock</span>
+        </button>
+
+        <button onclick="switchTab('purchases')" id="nav-purchases" title="Vendor Orders & Freight" class="nav-btn owner-only w-full flex items-center justify-between px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <div class="flex items-center space-x-3 min-w-0">
+            <i class="fa-solid fa-truck-ramp-box w-5 text-center flex-shrink-0"></i>
+            <span class="sidebar-hide-collapsed truncate">Vendor Orders & Freight</span>
+          </div>
+          <span id="nav-backorder-badge" class="sidebar-hide-collapsed bg-amber-500 text-brandNavy text-[10px] font-black px-1.5 py-0.5 rounded-full hidden">0</span>
+        </button>
+
+        <button onclick="switchTab('frp')" id="nav-frp" title="FRP Manufacturing" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <i class="fa-solid fa-industry w-5 text-center flex-shrink-0"></i>
+          <span class="sidebar-hide-collapsed truncate">FRP Manufacturing</span>
+        </button>
+
+        <button onclick="switchTab('receipts')" id="nav-receipts" title="Expenses & Payroll" class="nav-btn owner-only w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <i class="fa-solid fa-receipt w-5 text-center flex-shrink-0"></i>
+          <span class="sidebar-hide-collapsed truncate">Expenses & Payroll</span>
+        </button>
+
+        <button onclick="switchTab('pos')" id="nav-pos" title="POS Orders & Quotes" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <i class="fa-solid fa-cash-register w-5 text-center flex-shrink-0"></i>
+          <span class="sidebar-hide-collapsed truncate">POS Orders & Quotes</span>
+        </button>
+
+        <button onclick="switchTab('quotes')" id="nav-quotes" title="Saved Quotations" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <i class="fa-solid fa-file-signature w-5 text-center flex-shrink-0"></i>
+          <span class="sidebar-hide-collapsed truncate">Saved Quotations</span>
+        </button>
+
+        <button onclick="switchTab('analytics')" id="nav-analytics" title="Sales Analytics" class="nav-btn owner-only w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <i class="fa-solid fa-chart-line w-5 text-center flex-shrink-0"></i>
+          <span class="sidebar-hide-collapsed truncate">Sales Analytics</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- DB Mode Status Card & Settings Footer -->
+    <div class="p-3 border-t border-slate-800/80 space-y-2.5">
+      <div id="db-status-badge" class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between">
+        <div class="flex items-center space-x-2 min-w-0">
+          <span id="db-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse flex-shrink-0"></span>
+          <span id="db-status-text" class="sidebar-hide-collapsed text-xs font-semibold text-slate-300 truncate">Local Memory Mode</span>
+        </div>
+        <div class="flex items-center space-x-1 owner-only">
+          <button onclick="openThemeModal()" class="sidebar-hide-collapsed text-xs text-slate-400 hover:text-brandGold transition-colors p-1" title="Customize Theme">
+            <i class="fa-solid fa-palette"></i>
+          </button>
+          <button onclick="openConfigModal()" class="text-xs text-slate-400 hover:text-brandGold transition-colors p-1" title="Settings, Logos, Backup & GST">
+            <i class="fa-solid fa-gear"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-hide-collapsed bg-slate-900/60 p-2.5 rounded-xl border border-slate-800 text-[11px] text-slate-300 space-y-1">
+        <div class="flex justify-between">
+          <span class="text-slate-400">Sales GST:</span>
+          <span id="sidebar-gst-status" class="text-emerald-400 font-semibold">Unregistered (&lt;₹40L)</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Vendor GST:</span>
+          <span class="text-amber-400 font-semibold">18% Input + Freight</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 flex flex-col min-w-0 overflow-hidden bg-surfaceBg no-print">
+    
+    <!-- Top Header Bar -->
+    <header class="h-16 border-b border-slate-200 bg-white px-6 flex items-center justify-between flex-shrink-0 shadow-sm">
+      <div class="flex items-center space-x-4">
+        <h2 id="page-title" class="text-lg font-bold text-brandNavy">Overview Dashboard</h2>
+      </div>
+
+      <!-- Quick Actions & Staff PIN Lock -->
+      <div class="flex items-center space-x-2.5">
+        <button id="role-toggle-btn" onclick="toggleRoleMode()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-3 py-2 rounded-xl text-xs flex items-center space-x-1.5 transition-all" title="Switch between Owner Mode and Staff POS Lock">
+          <i id="role-toggle-icon" class="fa-solid fa-unlock text-emerald-600"></i>
+          <span id="role-toggle-text">Owner Mode</span>
+        </button>
+        <button onclick="openConfigModal()" class="owner-only bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-xl text-xs flex items-center space-x-1.5 transition-all" title="Showroom Details, Logos & JSON Backup">
+          <i class="fa-solid fa-gear text-brandGold"></i>
+          <span class="hidden sm:inline">Settings</span>
+        </button>
+        <button onclick="switchTab('pos')" class="bg-brandGold hover:bg-brandGoldHover text-white font-semibold px-4 py-2 rounded-xl text-xs flex items-center space-x-2 transition-all shadow-md shadow-brandGold/20">
+          <i class="fa-solid fa-plus"></i>
+          <span>New Order / Quote</span>
+        </button>
+        <button onclick="openAddDoorModal()" class="owner-only bg-brandNavy hover:bg-slate-800 text-white font-semibold px-4 py-2 rounded-xl text-xs flex items-center space-x-2 transition-all">
+          <i class="fa-solid fa-door-closed"></i>
+          <span>Add Model</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- TAB 1: OVERVIEW DASHBOARD -->
+    <section id="tab-dashboard" class="tab-content flex-1 overflow-y-auto p-6 space-y-6">
+      <!-- Metric Cards Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <!-- Sales Total Card -->
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Customer Orders</span>
+            <div class="w-9 h-9 rounded-xl bg-brandLightGold text-brandGold flex items-center justify-center font-bold">
+              ₹
+            </div>
+          </div>
+          <div>
+            <h3 id="dash-total-sales" class="text-2xl font-bold text-brandNavy">₹0.00</h3>
+            <p class="text-xs text-slate-500 mt-1 flex items-center space-x-1">
+              <span id="dash-sales-count" class="text-brandGold font-semibold">0</span>
+              <span>booked / sold</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Purchase Costs & Vendor Payable Card -->
+        <div class="owner-only bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Vendor POs + Freight</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i class="fa-solid fa-truck-loading text-sm"></i>
+            </div>
+          </div>
+          <div>
+            <h3 id="dash-total-purchases" class="text-2xl font-bold text-brandNavy">₹0.00</h3>
+            <p id="dash-vendor-payable-summary" class="text-xs text-rose-600 font-semibold mt-1">Vendor Bal Due: ₹0</p>
+          </div>
+        </div>
+
+        <!-- Shop Overheads Card -->
+        <div class="owner-only bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Shop Expenses</span>
+            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+              <i class="fa-solid fa-wallet text-sm"></i>
+            </div>
+          </div>
+          <div>
+            <h3 id="dash-total-expenses" class="text-2xl font-bold text-rose-600">₹0.00</h3>
+            <p class="text-xs text-slate-500 mt-1">Rent, Utilities & Payroll</p>
+          </div>
+        </div>
+
+        <!-- Estimated Gross Margin -->
+        <div class="owner-only bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Net Profit</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i class="fa-solid fa-chart-line text-sm"></i>
+            </div>
+          </div>
+          <div>
+            <h3 id="dash-net-margin" class="text-2xl font-bold text-emerald-600">₹0.00</h3>
+            <p class="text-xs text-slate-500 mt-1">Revenue - (COGS + Expenses)</p>
+          </div>
+        </div>
+
+        <!-- Stock & Pending Backorders Card -->
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Stock & Backorders</span>
+            <div class="w-9 h-9 rounded-xl bg-slate-100 text-brandNavy flex items-center justify-center">
+              <i class="fa-solid fa-warehouse text-sm"></i>
+            </div>
+          </div>
+          <div>
+            <h3 id="dash-stock-count" class="text-2xl font-bold text-brandNavy">0 In Hand</h3>
+            <p onclick="switchTab('purchases')" class="cursor-pointer text-xs text-amber-700 font-bold mt-1 flex items-center space-x-1 hover:underline" id="dash-backorder-alert">
+              <i class="fa-solid fa-clock"></i>
+              <span id="dash-backorder-count">0 doors to order from vendor</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Urgent 48-Hour Delivery Alert Banner -->
+      <div id="dash-urgent-delivery-banner" class="bg-rose-50 border border-rose-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs hidden">
+        <div class="flex items-start space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center flex-shrink-0 text-base">
+            <i class="fa-solid fa-bell"></i>
+          </div>
+          <div>
+            <h4 class="text-sm font-bold text-rose-950">Upcoming Customer Deliveries (Due Within 48 Hours / Overdue)</h4>
+            <p id="dash-urgent-delivery-text" class="text-xs text-rose-800 mt-0.5"></p>
+          </div>
+        </div>
+        <span class="bg-rose-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs whitespace-nowrap">Priority Dispatch</span>
+      </div>
+
+      <!-- Pending Consolidated Vendor Demand Banner -->
+      <div id="dash-demand-banner" class="owner-only bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs hidden">
+        <div class="flex items-start space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0 text-base">
+            <i class="fa-solid fa-truck-fast"></i>
+          </div>
+          <div>
+            <h4 class="text-sm font-bold text-amber-950">Consolidated Vendor Order Queue Ready</h4>
+            <p id="dash-demand-banner-text" class="text-xs text-amber-800 mt-0.5">You have customer backorders waiting. Combine them into a multi-item vendor truck order to save freight cost.</p>
+          </div>
+        </div>
+        <button onclick="switchTab('purchases')" class="bg-brandNavy hover:bg-slate-800 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap shadow-sm">
+          Pool & Order from Vendor <i class="fa-solid fa-arrow-right ml-1"></i>
+        </button>
+      </div>
+
+      <!-- Composition GST CMP-08 Quarterly Tracker (Disabled by default until ₹40L turnover; enable in Settings) -->
+      <div id="dash-gst-widget" class="owner-only bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <h4 class="text-sm font-bold text-brandNavy flex items-center space-x-2">
+              <i class="fa-solid fa-landmark text-brandGold"></i>
+              <span>Composition GST Quarterly Turnover & CMP-08 Tax Helper</span>
+            </h4>
+            <p class="text-xs text-slate-500 mt-0.5">Track quarterly outward sales tax liability & non-claimable 18% vendor input GST paid.</p>
+          </div>
+          <div class="flex items-center space-x-2">
+            <label class="text-xs font-semibold text-slate-600">Composition Rate:</label>
+            <select id="gst-comp-rate" onchange="updateDashboardMetrics()" class="bg-slate-50 border border-slate-200 text-xs font-bold text-brandNavy rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-brandGold">
+              <option value="0.01">1% (Retail Trader)</option>
+              <option value="0.05">5% (Manufacturer / Hybrid)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 text-xs">
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+            <span class="text-slate-500 font-semibold block mb-1">Current Quarter Turnover</span>
+            <span id="gst-qtr-turnover" class="text-lg font-bold text-brandNavy">₹0</span>
+            <span id="gst-qtr-label" class="text-[10px] text-brandGold font-semibold block mt-0.5">Q4 FY 2026</span>
+          </div>
+          <div class="bg-amber-50/70 p-3.5 rounded-xl border border-amber-200/80">
+            <span class="text-amber-800 font-semibold block mb-1">Est. CMP-08 Tax Payable</span>
+            <span id="gst-cmp08-payable" class="text-lg font-bold text-amber-700">₹0</span>
+            <span class="text-[10px] text-amber-700/80 block mt-0.5">Due 18th after quarter end</span>
+          </div>
+          <div class="bg-rose-50/60 p-3.5 rounded-xl border border-rose-200/70">
+            <span class="text-rose-800 font-semibold block mb-1">18% Vendor GST Absorbed</span>
+            <span id="gst-input-absorbed" class="text-lg font-bold text-rose-700">₹0</span>
+            <span class="text-[10px] text-rose-700/80 block mt-0.5">Capitalized cost (No ITC)</span>
+          </div>
+          <div class="bg-emerald-50/60 p-3.5 rounded-xl border border-emerald-200/70">
+            <span class="text-emerald-800 font-semibold block mb-1">Annual ₹1.5 Cr Limit Used</span>
+            <span id="gst-limit-pct" class="text-lg font-bold text-emerald-700">0.0%</span>
+            <div class="w-full bg-emerald-200/60 h-1.5 rounded-full mt-1.5 overflow-hidden">
+              <div id="gst-limit-bar" class="bg-emerald-600 h-full rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Breakdown Table -->
+      <div class="grid grid-cols-1 gap-6">
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+          <div>
+            <h4 class="text-sm font-bold text-brandNavy mb-4 flex items-center justify-between">
+              <span class="flex items-center space-x-2">
+                <i class="fa-solid fa-layer-group text-brandGold"></i>
+                <span>Material Stock, Customer Backorders & Vendor In-Transit</span>
+              </span>
+              <span class="text-xs font-normal text-slate-500">Live Fulfillment Overview</span>
+            </h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs text-slate-700">
+                <thead class="bg-slate-50 uppercase text-slate-500 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="p-3">Material</th>
+                    <th class="p-3">In-Hand Stock</th>
+                    <th class="p-3">Customer Backorders</th>
+                    <th class="p-3">Vendor PO In-Transit</th>
+                    <th class="p-3">In-Hand Valuation</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-breakdown-tbody" class="divide-y divide-slate-100 font-medium">
+                  <!-- Populated JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Transactions Feed -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-2 border-b border-slate-100">
+          <h4 class="text-sm font-bold text-brandNavy flex items-center space-x-2">
+            <i class="fa-solid fa-clock-rotate-left text-brandGold"></i>
+            <span>Customer Orders, Site Delivery Schedule & Balances</span>
+          </h4>
+
+          <!-- Sales Feed Filters -->
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="sales-filter-period" onchange="renderRecentSalesTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-brandGold font-medium">
+              <option value="ALL">All Time</option>
+              <option value="TODAY">Today</option>
+              <option value="WEEKLY">This Week</option>
+              <option value="THIS_MONTH">This Month</option>
+              <option value="THIS_YEAR">This Year</option>
+            </select>
+
+            <select id="sales-filter-status" onchange="renderRecentSalesTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-brandGold font-medium">
+              <option value="ALL">All Payments</option>
+              <option value="PAID">Paid Full</option>
+              <option value="DUE">Balance Due</option>
+            </select>
+
+            <select id="sales-filter-delivery" onchange="renderRecentSalesTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-brandGold font-medium">
+              <option value="ALL">All Order Stages</option>
+              <option value="Needs Vendor Order">Needs Vendor Order</option>
+              <option value="Ordered from Vendor">Ordered from Vendor</option>
+              <option value="FRP Fabrication">FRP Fabrication</option>
+              <option value="Ready at Showroom">Ready at Showroom</option>
+              <option value="Delivered & Installed">Delivered & Installed</option>
+            </select>
+
+            <button onclick="switchTab('pos')" class="text-xs text-brandGold font-semibold hover:underline ml-2">Go to POS</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-700">
+            <thead class="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+              <tr>
+                <th class="p-3">Order # / Due</th>
+                <th class="p-3">Customer, Site & Doors</th>
+                <th class="p-3">Fulfillment Stage</th>
+                <th class="p-3">Grand Total</th>
+                <th class="p-3">Advance / Bal</th>
+                <th class="p-3">Pay Status</th>
+                <th class="p-3 text-right">Actions & Challan</th>
+              </tr>
+            </thead>
+            <tbody id="dash-recent-sales-tbody" class="divide-y divide-slate-100">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INVENTORY & CATALOG MANAGEMENT -->
+    <section id="tab-inventory" class="tab-content flex-1 overflow-y-auto p-6 space-y-6 hidden">
+      <div class="bg-white border border-slate-200/80 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+        <div class="flex flex-1 items-center space-x-3 w-full">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+            <input type="text" id="inv-search" oninput="renderInventory()" placeholder="Search door catalog..." class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl pl-9 pr-3 py-2.5 focus:outline-none focus:border-brandGold">
+          </div>
+          <select id="inv-filter-material" onchange="renderInventory()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:border-brandGold">
+            <option value="ALL">All Materials</option>
+            <option value="Steel">Steel</option>
+            <option value="WPC">WPC</option>
+            <option value="FRP">FRP (In-House)</option>
+            <option value="ABS">ABS</option>
+          </select>
+          <select id="inv-filter-style" onchange="renderInventory()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:border-brandGold">
+            <option value="ALL">All Styles</option>
+            <option value="Prehung">Prehung</option>
+            <option value="Non-Prehung">Non-Prehung</option>
+          </select>
+        </div>
+        <button onclick="openAddDoorModal()" class="owner-only w-full sm:w-auto bg-brandNavy hover:bg-slate-800 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center justify-center space-x-2 transition-all">
+          <i class="fa-solid fa-plus"></i>
+          <span>Add Door Model</span>
+        </button>
+      </div>
+
+      <div id="inventory-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <!-- JS Populated Cards -->
+      </div>
+    </section>
+
+    <!-- TAB 3: MULTI-ITEM VENDOR PURCHASES, DEMAND POOLING & VENDOR PAYABLE LEDGER -->
+    <section id="tab-purchases" class="tab-content flex-1 overflow-y-auto p-6 space-y-6 hidden">
+      
+      <!-- Customer Backorder Demand Pooling Card -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="font-bold text-brandNavy text-sm flex items-center space-x-2">
+              <i class="fa-solid fa-layer-group text-brandGold"></i>
+              <span>Customer Order Pooling Queue (Mix Multiple Models in 1 Truck)</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">Click <b>Add to Truck PO</b> on multiple door models below to consolidate 6–7 mixed doors into one single vendor shipment and split the transport freight across all doors.</p>
+          </div>
+          <span id="demand-pool-badge" class="bg-amber-100 text-amber-800 text-xs px-3 py-1 rounded-full font-bold">0 Pending Backorders</span>
+        </div>
+
+        <div id="demand-pool-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Multi-Item Vendor Purchase Order Builder (5 Cols) -->
+        <div class="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3.5 shadow-sm">
+          <div class="border-b border-slate-100 pb-3 flex justify-between items-center">
+            <div>
+              <h3 class="font-bold text-brandNavy text-sm flex items-center space-x-2">
+                <i class="fa-solid fa-truck-ramp-box text-brandGold"></i>
+                <span>Multi-Item Vendor PO Builder</span>
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Mix Steel, WPC & ABS doors in 1 truck + track factory balance due.</p>
+            </div>
+            <button type="button" onclick="clearPoDraftItems()" class="text-[11px] text-rose-600 font-semibold hover:underline">Clear List</button>
+          </div>
+
+          <form id="purchase-form" onsubmit="handleSavePurchase(event)" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Vendor / Factory Name</label>
+                <input type="text" id="pur-vendor" required placeholder="e.g. Paramount Doors" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2 focus:outline-none focus:border-brandGold">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Vendor PO / Inv No.</label>
+                <input type="text" id="pur-invoice-no" required placeholder="PO-2026-105" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2 focus:outline-none focus:border-brandGold">
+              </div>
+            </div>
+
+            <!-- Add Door Line Item Mini-Bar -->
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2">
+              <label class="block text-[11px] font-bold text-brandNavy uppercase">Add Door Model to This Truck Shipment:</label>
+              <select id="pur-door-select" onchange="onPoDoorSelectChange()" class="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-lg p-2 focus:outline-none focus:border-brandGold">
+                <option value="">-- Select Product to Add --</option>
+              </select>
+              <div class="grid grid-cols-12 gap-2 items-end">
+                <div class="col-span-5">
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Base Price (₹)</label>
+                  <input type="number" step="0.01" id="pur-base-price" placeholder="5000" class="w-full bg-white border border-slate-200 text-xs rounded-lg p-1.5">
+                </div>
+                <div class="col-span-3">
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Qty</label>
+                  <input type="number" id="pur-qty" min="1" value="3" class="w-full bg-white border border-slate-200 text-xs rounded-lg p-1.5">
+                </div>
+                <div class="col-span-4">
+                  <button type="button" onclick="addPoDraftItem()" class="w-full bg-brandGold hover:bg-brandGoldHover text-white font-bold py-1.5 rounded-lg text-xs">
+                    <i class="fa-solid fa-plus mr-1"></i>Add Line
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Multi-Item Truck Manifest List -->
+            <div class="border border-slate-200 rounded-xl bg-slate-50/70 p-2 max-h-40 overflow-y-auto space-y-1.5" id="po-draft-items-list">
+              <!-- Populated via JS -->
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Transport Co.</label>
+                <input type="text" id="pur-transport" placeholder="VRL / Navata" class="w-full bg-slate-50 border border-slate-200 text-xs rounded-xl p-2">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Truck Freight (₹)</label>
+                <input type="number" step="0.01" id="pur-transport-cost" value="2400" oninput="calculateGSTCost()" required class="w-full bg-slate-50 border border-slate-200 text-xs rounded-xl p-2 font-bold">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Shipment Status</label>
+                <select id="pur-status" class="w-full bg-slate-50 border border-slate-200 text-xs font-bold rounded-xl p-2">
+                  <option value="PO Placed">PO Placed</option>
+                  <option value="In Transit">In Transit</option>
+                  <option value="Received at Showroom">Received</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- GST + Freight + Vendor Advance Payable Summary -->
+            <div class="bg-brandLightGold/60 border border-brandGold/30 rounded-xl p-3 space-y-1 text-xs">
+              <div class="flex justify-between text-slate-700">
+                <span>Doors Base Subtotal (<span id="pur-calc-total-qty">0</span> doors):</span>
+                <span id="pur-calc-subtotal" class="font-semibold">₹0.00</span>
+              </div>
+              <div class="flex justify-between text-amber-700">
+                <span>Vendor Input GST (18%):</span>
+                <span id="pur-calc-gst" class="font-semibold">+ ₹0.00</span>
+              </div>
+              <div class="flex justify-between text-sky-700">
+                <span>Truck Transport Freight:</span>
+                <span id="pur-calc-freight" class="font-semibold">+ ₹0.00</span>
+              </div>
+              <div class="border-t border-brandGold/30 pt-1 flex justify-between font-bold text-brandNavy">
+                <span>Total Landed PO Bill:</span>
+                <span id="pur-calc-total" class="text-brandGold text-sm">₹0.00</span>
+              </div>
+              <div class="flex justify-between items-center pt-1.5 border-t border-brandGold/20">
+                <span class="text-slate-700 font-semibold">Advance Paid to Vendor (₹):</span>
+                <input type="number" step="0.01" id="pur-vendor-advance" value="0" oninput="calculateGSTCost()" class="w-28 bg-white border border-brandGold text-brandNavy font-bold text-xs text-right rounded-lg p-1">
+              </div>
+              <div class="flex justify-between text-[11px] font-bold text-rose-700">
+                <span>Balance Payable to Factory:</span>
+                <span id="pur-calc-vendor-due">₹0.00</span>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full bg-brandNavy hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs transition-all shadow-md">
+              <i class="fa-solid fa-truck-fast mr-1"></i> Save Multi-Item Vendor Order
+            </button>
+          </form>
+        </div>
+
+        <!-- Vendor Purchases & Accounts Payable Ledger Table (7 Cols) -->
+        <div class="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <h3 class="font-bold text-brandNavy text-sm flex items-center space-x-2">
+                <i class="fa-solid fa-list-check text-brandGold"></i>
+                <span>Vendor Purchase Orders, Freight & Payable Ledger</span>
+              </h3>
+              <div class="flex items-center space-x-2">
+                <select id="pur-filter-status" onchange="renderPurchases()" class="bg-slate-50 border border-slate-200 text-xs rounded-xl px-2.5 py-1 font-semibold text-slate-700">
+                  <option value="ALL">All PO Statuses</option>
+                  <option value="PO Placed">PO Placed</option>
+                  <option value="In Transit">In Transit</option>
+                  <option value="Received at Showroom">Received at Showroom</option>
+                </select>
+                <span id="purchase-count-badge" class="bg-slate-100 text-slate-700 text-xs px-2.5 py-1 rounded-full font-semibold">0 POs</span>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs text-slate-700">
+                <thead class="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="p-3">PO # / Vendor</th>
+                    <th class="p-3">Truck Manifest (Models & Qty)</th>
+                    <th class="p-3">Total & Factory Payable</th>
+                    <th class="p-3">Shipment Status</th>
+                    <th class="p-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="purchases-tbody" class="divide-y divide-slate-100 font-medium">
+                  <!-- JS populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: IN-HOUSE FRP MANUFACTURING BATCH TRACKER -->
+    <section id="tab-frp" class="tab-content flex-1 overflow-y-auto p-6 space-y-6 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4 shadow-sm">
+          <div class="border-b border-slate-100 pb-3">
+            <h3 class="font-bold text-brandNavy text-sm flex items-center space-x-2">
+              <i class="fa-solid fa-industry text-brandGold"></i>
+              <span>Log FRP Production Batch</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-1">Calculate raw material cost & add finished FRP doors to stock.</p>
+          </div>
+
+          <form id="frp-batch-form" onsubmit="handleSaveFrpBatch(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Target FRP Door Product</label>
+              <select id="frp-door-select" required class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+                <option value="">-- Select FRP Door --</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Batch Code</label>
+                <input type="text" id="frp-batch-code" required placeholder="BATCH-FRP-01" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Doors Produced (Qty)</label>
+                <input type="number" id="frp-qty" min="1" value="5" oninput="calculateFrpBatchCost()" required class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+              </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+              <span class="text-[11px] font-bold text-brandNavy uppercase tracking-wider block">Raw Material & Labor Breakdown</span>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Resin & Fiberglass (₹)</label>
+                  <input type="number" step="0.01" id="frp-resin-cost" value="0" oninput="calculateFrpBatchCost()" required class="w-full bg-white border border-slate-200 text-xs rounded-lg p-2">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Core Wood/Foam (₹)</label>
+                  <input type="number" step="0.01" id="frp-core-cost" value="0" oninput="calculateFrpBatchCost()" required class="w-full bg-white border border-slate-200 text-xs rounded-lg p-2">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Pigment, Gelcoat & Hinges (₹)</label>
+                  <input type="number" step="0.01" id="frp-hardware-cost" value="0" oninput="calculateFrpBatchCost()" required class="w-full bg-white border border-slate-200 text-xs rounded-lg p-2">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Workshop Labor Cost (₹)</label>
+                  <input type="number" step="0.01" id="frp-labor-cost" value="0" oninput="calculateFrpBatchCost()" required class="w-full bg-white border border-slate-200 text-xs rounded-lg p-2">
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-brandLightGold/60 border border-brandGold/30 rounded-xl p-3 space-y-1 text-xs">
+              <div class="flex justify-between text-slate-700">
+                <span>Total Batch Production Cost:</span>
+                <span id="frp-calc-total" class="font-bold text-brandNavy">₹0.00</span>
+              </div>
+              <div class="flex justify-between font-bold text-brandGold">
+                <span>True Unit Cost / FRP Door:</span>
+                <span id="frp-calc-unit">₹0.00</span>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full bg-brandNavy hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs transition-all shadow-md">
+              <i class="fa-solid fa-hammer mr-1"></i> Complete Batch & Add to Stock
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-brandNavy text-sm flex items-center space-x-2">
+                <i class="fa-solid fa-clipboard-check text-brandGold"></i>
+                <span>In-House FRP Manufacturing Batch Register</span>
+              </h3>
+              <span id="frp-batch-count-badge" class="bg-amber-100 text-amber-800 text-xs px-2.5 py-1 rounded-full font-semibold">0 Batches</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs text-slate-700">
+                <thead class="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="p-3">Batch # / Date</th>
+                    <th class="p-3">FRP Door Model</th>
+                    <th class="p-3">Qty Produced</th>
+                    <th class="p-3">Total Batch Cost</th>
+                    <th class="p-3">Unit Cost / Door</th>
+                    <th class="p-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="frp-batches-tbody" class="divide-y divide-slate-100 font-medium">
+                  <!-- JS Populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: EXPENSES & PAYROLL REGISTER -->
+    <section id="tab-receipts" class="tab-content flex-1 overflow-y-auto p-6 space-y-6 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4 shadow-sm">
+          <div class="border-b border-slate-100 pb-3">
+            <h3 class="font-bold text-brandNavy text-sm flex items-center space-x-2">
+              <i class="fa-solid fa-receipt text-brandGold"></i>
+              <span>Log Shop Expense / Payroll</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-1">Record shop rent, electricity, transport & worker salaries.</p>
+          </div>
+
+          <form id="receipt-form" onsubmit="handleSaveReceipt(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Expense Title</label>
+              <input type="text" id="rec-title" required placeholder="e.g. Shop Rent / Electricity Bill" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+                <select id="rec-category" onchange="toggleSalaryFields()" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+                  <option value="Shop Rent">Shop Rent</option>
+                  <option value="Electricity Bill">Electricity Bill</option>
+                  <option value="Water Bill">Water Bill</option>
+                  <option value="Workers Salary">Workers Salary</option>
+                  <option value="Transport / Freight">Transport / Freight</option>
+                  <option value="Maintenance & Repairs">Maintenance & Repairs</option>
+                  <option value="Other Overhead">Other Overhead</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Amount Paid (₹)</label>
+                <input type="number" step="0.01" id="rec-amount" required placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+              </div>
+            </div>
+
+            <div id="salary-fields-box" class="grid grid-cols-2 gap-3 bg-amber-50/60 p-2.5 rounded-xl border border-amber-200 hidden">
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-700 mb-1">Worker / Staff Name</label>
+                <input type="text" id="rec-worker-name" placeholder="e.g. Suresh Kumar" class="w-full bg-white border border-slate-200 text-xs rounded-lg p-2">
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-700 mb-1">Salary Month</label>
+                <input type="text" id="rec-salary-month" placeholder="e.g. Nov 2026" class="w-full bg-white border border-slate-200 text-xs rounded-lg p-2">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Date</label>
+              <input type="date" id="rec-date" required class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Bill / Receipt Photo (Optional)</label>
+              <input type="text" id="rec-img-url" placeholder="Paste receipt image URL..." onchange="handleReceiptImageInput()" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2 mb-1.5 focus:outline-none focus:border-brandGold">
+              <input type="file" id="rec-img-file" accept="image/*" onchange="handleReceiptFileUpload(event)" class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brandLightGold file:text-brandGold">
+              <input type="hidden" id="rec-img-data">
+              <div id="rec-img-preview-box" class="mt-2 h-16 w-full rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden hidden">
+                <img id="rec-img-preview" src="" alt="Receipt Preview" class="h-full object-contain">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Notes</label>
+              <input type="text" id="rec-notes" placeholder="Optional reference or UPI ID..." class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+            </div>
+
+            <button type="submit" class="w-full bg-brandNavy hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs transition-all shadow-md">
+              <i class="fa-solid fa-plus mr-1"></i> Save Expense Record
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-brandNavy text-sm flex items-center space-x-2">
+                <i class="fa-solid fa-file-invoice text-brandGold"></i>
+                <span>Operational Expenses & Payroll Register</span>
+              </h3>
+              <span id="receipts-count-badge" class="bg-slate-100 text-slate-700 text-xs px-2.5 py-1 rounded-full font-semibold">0 Expenses</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs text-slate-700">
+                <thead class="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="p-3">Expense Title</th>
+                    <th class="p-3">Category</th>
+                    <th class="p-3">Date</th>
+                    <th class="p-3">Amount</th>
+                    <th class="p-3 text-center">Receipt</th>
+                    <th class="p-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="receipts-tbody" class="divide-y divide-slate-100 font-medium">
+                  <!-- JS Populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: POS & BILLING (With Site Delivery Address, Expected Date & Carpenter Log) -->
+    <section id="tab-pos" class="tab-content flex-1 overflow-y-auto p-6 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
+        
+        <!-- Left Column: Catalog Items Grid (7 Cols) -->
+        <div class="lg:col-span-7 flex flex-col space-y-4">
+          <div class="bg-white border border-slate-200/80 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 shadow-sm">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+              <input type="text" id="pos-search" oninput="renderPOSCatalog()" placeholder="Search doors (Order-on-Demand & Ready Stock)..." class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl pl-9 pr-3 py-2.5 focus:outline-none focus:border-brandGold">
+            </div>
+            <select id="pos-filter-mat" onchange="renderPOSCatalog()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:border-brandGold">
+              <option value="ALL">All Materials</option>
+              <option value="Steel">Steel</option>
+              <option value="WPC">WPC</option>
+              <option value="FRP">FRP (In-House)</option>
+              <option value="ABS">ABS</option>
+            </select>
+          </div>
+
+          <div id="pos-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto max-h-[calc(100vh-220px)] pr-1">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Right Column: Customer Cart, Site Address & Checkout (5 Cols) -->
+        <div class="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between shadow-md overflow-y-auto max-h-[calc(100vh-110px)]">
+          <div class="space-y-2.5">
+            <div class="border-b border-slate-100 pb-2 flex items-center justify-between">
+              <h3 class="font-bold text-brandNavy text-sm flex items-center space-x-2">
+                <i class="fa-solid fa-cart-shopping text-brandGold"></i>
+                <span>Customer Order / Estimate Cart</span>
+              </h3>
+              <button onclick="clearCart()" class="text-xs text-rose-600 hover:text-rose-700 font-semibold">Clear Cart</button>
+            </div>
+
+            <!-- Customer & Delivery Site Details -->
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-700 mb-0.5">Customer / Builder Name</label>
+                <input type="text" id="pos-cust-name" placeholder="Rajesh Kumar" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg p-1.5 focus:outline-none focus:border-brandGold">
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-700 mb-0.5">WhatsApp / Phone Number</label>
+                <input type="text" id="pos-cust-phone" placeholder="9876543210" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg p-1.5 focus:outline-none focus:border-brandGold">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2">
+              <div class="col-span-12">
+                <label class="block text-[10px] font-semibold text-slate-700 mb-0.5">Site Delivery Address (Printed on Delivery Challan)</label>
+                <input type="text" id="pos-site-address" placeholder="Plot 42, Jubilee Hills Road No. 10, Hyderabad" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg p-1.5 focus:outline-none focus:border-brandGold">
+              </div>
+              <div class="col-span-6">
+                <label class="block text-[10px] font-semibold text-slate-700 mb-0.5">Expected Delivery Date</label>
+                <input type="date" id="pos-delivery-date" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg p-1.5 focus:outline-none focus:border-brandGold">
+              </div>
+              <div class="col-span-6">
+                <label class="block text-[10px] font-semibold text-slate-700 mb-0.5">Assigned Carpenter / Fitter</label>
+                <input type="text" id="pos-carpenter" placeholder="e.g. Raju Carpenter" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg p-1.5 focus:outline-none focus:border-brandGold">
+              </div>
+            </div>
+
+            <!-- Cart Items List -->
+            <div class="max-h-52 overflow-y-auto border border-slate-200 rounded-xl bg-slate-50 p-2 space-y-2">
+              <div id="pos-cart-items-list" class="space-y-2">
+                <!-- Dynamic Cart Item Cards -->
+              </div>
+              <div id="cart-empty-msg" class="p-6 text-center text-slate-400 text-xs">
+                Click any door model on the left to take a customer order (even if stock is 0).
+              </div>
+            </div>
+          </div>
+
+          <!-- Checkout Calculation Summary -->
+          <div class="space-y-2 pt-2.5 border-t border-slate-200 mt-2.5">
+            <div class="flex justify-between text-xs text-slate-600">
+              <span>Subtotal:</span>
+              <span id="pos-summary-subtotal" class="font-semibold text-slate-800">₹0.00</span>
+            </div>
+            
+            <div class="flex justify-between items-center text-xs text-slate-600">
+              <span>Discount (Flat ₹):</span>
+              <input type="number" id="pos-discount" min="0" value="0" oninput="updateCartTotals()" class="w-24 bg-slate-50 border border-slate-200 text-slate-800 text-xs text-right rounded-lg p-1 focus:outline-none focus:border-brandGold font-semibold">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <span class="text-[10px] text-slate-500 block mb-0.5">Payment Mode:</span>
+                <select id="pos-payment-mode" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg p-1.5 font-semibold">
+                  <option value="Cash">Cash</option>
+                  <option value="UPI / Online">UPI / PhonePe / GPay</option>
+                  <option value="Card">Credit/Debit Card</option>
+                  <option value="Bank Transfer">Bank Transfer (NEFT)</option>
+                </select>
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-500 block mb-0.5">Fulfillment Stage:</span>
+                <select id="pos-delivery-stage" onchange="window.posDeliveryStageTouched = true" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg p-1.5 font-semibold">
+                  <option value="Needs Vendor Order">Needs Vendor Order</option>
+                  <option value="Ordered from Vendor">Ordered from Vendor</option>
+                  <option value="FRP Fabrication">FRP Fabrication</option>
+                  <option value="Ready at Showroom">Ready at Showroom</option>
+                  <option value="Delivered & Installed">Delivered & Installed</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Payment Type (Full vs Advance) -->
+            <div class="bg-slate-50 p-2 rounded-xl border border-slate-200 space-y-1.5">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-bold text-slate-700">Payment Terms:</span>
+                <select id="pos-pay-type" onchange="toggleAdvancePaymentFields()" class="bg-white border border-slate-300 text-slate-800 text-xs rounded-lg p-1 font-bold">
+                  <option value="Advance">Advance / Booking Order</option>
+                  <option value="Full">Full Payment</option>
+                </select>
+              </div>
+
+              <div id="pos-advance-box" class="space-y-1 pt-1 border-t border-slate-200 text-xs">
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-600">Advance Paid Now (₹):</span>
+                  <input type="number" id="pos-advance-paid" min="0" value="0" oninput="updateCartTotals()" class="w-28 bg-white border border-brandGold text-brandNavy font-bold text-xs text-right rounded-lg p-1 focus:outline-none">
+                </div>
+                <div class="flex justify-between items-center font-bold text-amber-700">
+                  <span>Balance Due on Delivery:</span>
+                  <span id="pos-summary-baldue" class="text-xs">₹0.00</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-between items-center pt-1 border-t border-slate-200 text-base font-bold">
+              <span class="text-brandNavy">Grand Total:</span>
+              <span id="pos-summary-grandtotal" class="text-brandGold text-lg">₹0.00</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="saveAsQuotation()" class="bg-brandNavy hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs transition-all flex items-center justify-center space-x-1.5 shadow-sm">
+                <i class="fa-solid fa-file-signature text-brandGold"></i>
+                <span>Save Quotation</span>
+              </button>
+              <button onclick="processSaleCheckout()" class="bg-brandGold hover:bg-brandGoldHover text-white font-bold py-2.5 rounded-xl text-xs transition-all shadow-lg shadow-brandGold/25 flex items-center justify-center space-x-1.5">
+                <i class="fa-solid fa-print"></i>
+                <span>Confirm Order</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB: SAVED QUOTATIONS / ESTIMATES -->
+    <section id="tab-quotes" class="tab-content flex-1 overflow-y-auto p-6 space-y-6 hidden">
+      <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="font-bold text-brandNavy text-sm flex items-center space-x-2">
+              <i class="fa-solid fa-file-signature text-brandGold"></i>
+              <span>Customer Quotations & Price Estimates</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">Generate PDF estimates or convert confirmed quotes into customer orders in 1 click.</p>
+          </div>
+          <button onclick="switchTab('pos')" class="bg-brandGold hover:bg-brandGoldHover text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5">
+            <i class="fa-solid fa-plus"></i>
+            <span>Create New Quote</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-700">
+            <thead class="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+              <tr>
+                <th class="p-3">Quote #</th>
+                <th class="p-3">Customer / Builder</th>
+                <th class="p-3">Doors Quoted</th>
+                <th class="p-3">Estimate Total</th>
+                <th class="p-3">Date</th>
+                <th class="p-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="quotes-tbody" class="divide-y divide-slate-100 font-medium">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SALES ANALYTICS -->
+    <section id="tab-analytics" class="tab-content flex-1 overflow-y-auto p-6 space-y-6 hidden">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+          <h4 class="text-sm font-bold text-brandNavy mb-4 flex items-center space-x-2">
+            <i class="fa-solid fa-chart-line text-brandGold"></i>
+            <span>Revenue vs Vendor + Freight Cost Trends</span>
+          </h4>
+          <div class="relative min-h-[260px] flex items-center justify-center">
+            <canvas id="analyticsRevenueChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+          <h4 class="text-sm font-bold text-brandNavy mb-4 flex items-center space-x-2">
+            <i class="fa-solid fa-trophy text-amber-500"></i>
+            <span>Top Ordered Door Models</span>
+          </h4>
+          <div class="relative min-h-[260px] flex items-center justify-center">
+            <canvas id="analyticsTopModelsChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: ADD / EDIT DOOR ITEM -->
+  <div id="modal-add-door" class="fixed inset-0 bg-brandNavy/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('modal-add-door')" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <h3 id="door-modal-title" class="text-base font-bold text-brandNavy mb-4 flex items-center space-x-2">
+        <i class="fa-solid fa-door-open text-brandGold"></i>
+        <span>Add Door Model to Catalog</span>
+      </h3>
+
+      <form id="door-form" onsubmit="handleSaveDoor(event)" class="space-y-3.5">
+        <input type="hidden" id="door-edit-id">
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Door Model Title</label>
+          <input type="text" id="door-title" required placeholder="e.g. Royal Teak Premium Finish Door" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Product Image (URL or Upload File)</label>
+          <input type="text" id="door-img-url" placeholder="Paste image URL..." onchange="handleDoorImageInput()" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold mb-2">
+          <input type="file" id="door-img-file" accept="image/*" onchange="handleDoorFileUpload(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brandLightGold file:text-brandGold">
+          <input type="hidden" id="door-img-data">
+          <div id="door-img-preview-box" class="mt-2 h-20 w-full rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden hidden">
+            <img id="door-img-preview" src="" alt="Product Preview" class="h-full object-contain">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Material</label>
+            <select id="door-material" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+              <option value="Steel">Steel</option>
+              <option value="WPC">WPC</option>
+              <option value="FRP">FRP</option>
+              <option value="ABS">ABS</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Mounting Style</label>
+            <select id="door-style" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+              <option value="Prehung">Prehung</option>
+              <option value="Non-Prehung">Non-Prehung</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Procurement Type</label>
+            <select id="door-source" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+              <option value="Vendor Purchase (Order-to-Buy)">Vendor (Order-to-Buy)</option>
+              <option value="In-House FRP Unit">In-House FRP Unit</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">In-Hand Stock (Default 0)</label>
+            <input type="number" id="door-stock" min="0" value="0" required class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Est. Landed Cost (₹)</label>
+            <input type="number" step="0.01" id="door-purchase-price" required class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Selling Price (₹)</label>
+            <input type="number" step="0.01" id="door-selling-price" required class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+          </div>
+        </div>
+
+        <div class="border-t border-slate-100 pt-3 space-y-2.5">
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Warranty (Yrs)</label>
+              <input type="number" id="door-warranty-years" min="0" max="50" value="5" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Warranty Coverage / Inclusions</label>
+              <input type="text" id="door-warranty-coverage" placeholder="e.g. Termite proof, hinges & lock included" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 flex justify-end space-x-2">
+          <button type="button" onclick="closeModal('modal-add-door')" class="px-4 py-2 bg-slate-100 text-slate-600 text-xs font-semibold rounded-xl">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-brandGold hover:bg-brandGoldHover text-white font-bold text-xs rounded-xl shadow-md">Save Door Model</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: SHOWROOM DETAILS, LOGOS, GST, BACKUP & FIREBASE SETTINGS -->
+  <div id="modal-config" class="fixed inset-0 bg-brandNavy/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('modal-config')" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <h3 class="text-base font-bold text-brandNavy mb-1 flex items-center space-x-2">
+        <i class="fa-solid fa-sliders text-brandGold"></i>
+        <span>Showroom Settings, Logos, Invoice Details & Backup</span>
+      </h3>
+      <p class="text-xs text-slate-500 mb-4">Configure showroom contact info, UPI details on PDF bills, 3 brand logos, GST mode, and JSON backup.</p>
+
+      <div class="space-y-4">
+        <!-- Business Identity, Showroom Address, UPI & PIN -->
+        <div class="border-b border-slate-100 pb-4 space-y-3">
+          <h4 class="text-xs font-bold uppercase text-brandGold tracking-wider">Showroom Contact, Invoice Footer & Security PIN</h4>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Showroom Name</label>
+              <input type="text" id="cfg-brand-name" placeholder="Elevate Spaces" class="w-full bg-slate-50 border border-slate-200 text-xs rounded-xl p-2">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Showroom Phone / WhatsApp</label>
+              <input type="text" id="cfg-brand-phone" placeholder="+91 98765 43210" class="w-full bg-slate-50 border border-slate-200 text-xs rounded-xl p-2">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Owner 4-Digit PIN</label>
+              <input type="password" id="cfg-owner-pin" maxlength="4" placeholder="1234" class="w-full bg-slate-50 border border-slate-200 text-xs rounded-xl p-2 font-mono">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Showroom Full Address (On PDF & Challan)</label>
+              <input type="text" id="cfg-brand-address" placeholder="Main Road, Hardware Market, Hyderabad" class="w-full bg-slate-50 border border-slate-200 text-xs rounded-xl p-2">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">UPI ID / Bank Details (For Balance Payment)</label>
+              <input type="text" id="cfg-brand-upi" placeholder="UPI: elevatespaces@upi | HDFC A/C: 50200..." class="w-full bg-slate-50 border border-slate-200 text-xs rounded-xl p-2">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Custom Invoice Terms & Conditions</label>
+            <input type="text" id="cfg-brand-terms" placeholder="Goods once sold cannot be returned unless manufacturing defects are reported within 7 days." class="w-full bg-slate-50 border border-slate-200 text-xs rounded-xl p-2">
+          </div>
+
+          <!-- Outward GST Toggle (Disabled by default under ₹40L threshold) -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold text-brandNavy block">Enable Outward Composition GST Tracking</span>
+              <span class="text-[11px] text-slate-500 block">Turn ON only after crossing ₹40 Lakh annual turnover & registering for GST. (18% Vendor Purchase Input GST remains active regardless).</span>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+              <input type="checkbox" id="cfg-enable-outward-gst" class="sr-only peer">
+              <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brandGold"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- One-Click JSON Data Backup & Restore -->
+        <div class="border-b border-slate-100 pb-4 space-y-2.5">
+          <h4 class="text-xs font-bold uppercase text-brandGold tracking-wider">Data Safety: Export & Restore JSON Backup</h4>
+          <p class="text-[11px] text-slate-500">Download a full backup of all customer orders, vendor POs, catalog items, and expenses to your computer or WhatsApp anytime.</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportFullBackup()" class="px-3.5 py-2 bg-brandNavy hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center space-x-1.5">
+              <i class="fa-solid fa-download text-brandGold"></i>
+              <span>Download Full Backup (.json)</span>
+            </button>
+            <label class="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs rounded-xl flex items-center space-x-1.5 cursor-pointer">
+              <i class="fa-solid fa-upload text-amber-700"></i>
+              <span>Restore from Backup (.json)</span>
+              <input type="file" accept=".json" onchange="importFullBackup(event)" class="hidden">
+            </label>
+          </div>
+        </div>
+
+        <!-- 3 Separate Logos Management -->
+        <div class="border-b border-slate-100 pb-4 space-y-3">
+          <h4 class="text-xs font-bold uppercase text-brandGold tracking-wider">Brand Logos (Sidebar Full, Collapsed Icon & PDF Colored)</h4>
+          
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <!-- 1. Main Full Logo -->
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2">
+              <div class="flex justify-between items-center">
+                <label class="text-[11px] font-bold text-brandNavy">1. Expanded Sidebar</label>
+                <button type="button" onclick="resetSingleLogo('fullLogo')" class="text-[10px] text-slate-500 hover:text-rose-600 underline">Dummy</button>
+              </div>
+              <div class="h-10 bg-brandNavy rounded-lg p-1 flex items-center justify-center overflow-hidden">
+                <img id="cfg-full-logo-preview" src="" alt="Full Logo" class="max-h-full max-w-full object-contain">
+              </div>
+              <input type="text" id="cfg-full-logo-url" placeholder="Logo URL..." oninput="previewLogoSlot('full', this.value)" class="w-full bg-white border border-slate-200 text-[11px] rounded p-1">
+              <input type="file" accept="image/*" onchange="uploadLogoSlot(event, 'full')" class="w-full text-[10px] text-slate-500 file:py-0.5 file:px-2 file:rounded file:border-0 file:bg-brandLightGold file:text-brandGold">
+              <input type="hidden" id="cfg-full-logo-data">
+            </div>
+
+            <!-- 2. Separate Icon Logo -->
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2">
+              <div class="flex justify-between items-center">
+                <label class="text-[11px] font-bold text-brandNavy">2. Collapsed Icon</label>
+                <button type="button" onclick="resetSingleLogo('iconLogo')" class="text-[10px] text-slate-500 hover:text-rose-600 underline">Dummy</button>
+              </div>
+              <div class="h-10 bg-brandNavy rounded-lg p-1 flex items-center justify-center overflow-hidden">
+                <img id="cfg-icon-logo-preview" src="" alt="Icon Logo" class="max-h-full max-w-full object-contain">
+              </div>
+              <input type="text" id="cfg-icon-logo-url" placeholder="Icon URL..." oninput="previewLogoSlot('icon', this.value)" class="w-full bg-white border border-slate-200 text-[11px] rounded p-1">
+              <input type="file" accept="image/*" onchange="uploadLogoSlot(event, 'icon')" class="w-full text-[10px] text-slate-500 file:py-0.5 file:px-2 file:rounded file:border-0 file:bg-brandLightGold file:text-brandGold">
+              <input type="hidden" id="cfg-icon-logo-data">
+            </div>
+
+            <!-- 3. PDF Colored Logo -->
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2">
+              <div class="flex justify-between items-center">
+                <label class="text-[11px] font-bold text-brandNavy">3. PDF Bill Colored</label>
+                <button type="button" onclick="resetSingleLogo('pdfLogo')" class="text-[10px] text-slate-500 hover:text-rose-600 underline">Dummy</button>
+              </div>
+              <div class="h-10 bg-white border border-slate-200 rounded-lg p-1 flex items-center justify-center overflow-hidden">
+                <img id="cfg-pdf-logo-preview" src="" alt="PDF Logo" class="max-h-full max-w-full object-contain">
+              </div>
+              <input type="text" id="cfg-pdf-logo-url" placeholder="PDF Logo URL..." oninput="previewLogoSlot('pdf', this.value)" class="w-full bg-white border border-slate-200 text-[11px] rounded p-1">
+              <input type="file" accept="image/*" onchange="uploadLogoSlot(event, 'pdf')" class="w-full text-[10px] text-slate-500 file:py-0.5 file:px-2 file:rounded file:border-0 file:bg-brandLightGold file:text-brandGold">
+              <input type="hidden" id="cfg-pdf-logo-data">
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase text-brandGold tracking-wider mb-1.5">Firebase Cloud Sync (Optional)</h4>
+          <textarea id="firebase-config-json" rows="3" placeholder='{"apiKey": "...", "projectId": "..."}' class="w-full bg-slate-900 border border-slate-800 font-mono text-[11px] text-brandGold rounded-xl p-2.5 focus:outline-none focus:border-brandGold"></textarea>
+        </div>
+
+        <div class="flex justify-between items-center pt-2">
+          <button onclick="resetFirebaseConfig()" class="text-xs text-rose-600 font-semibold hover:underline">Reset Cloud Config</button>
+          <div class="space-x-2">
+            <button onclick="closeModal('modal-config')" class="px-4 py-2 bg-slate-100 text-slate-600 text-xs font-semibold rounded-xl">Cancel</button>
+            <button onclick="saveBrandAndFirebaseConfig()" class="px-4 py-2 bg-brandGold hover:bg-brandGoldHover text-white font-bold text-xs rounded-xl">Save All Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: THEME CUSTOMIZATION -->
+  <div id="modal-theme" class="fixed inset-0 bg-brandNavy/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-6 shadow-2xl relative">
+      <button onclick="closeModal('modal-theme')" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <h3 class="text-base font-bold text-brandNavy mb-1 flex items-center space-x-2">
+        <i class="fa-solid fa-palette text-brandGold"></i>
+        <span>Theme Color Customizer</span>
+      </h3>
+      <p class="text-xs text-slate-500 mb-4">Customize primary navigation, gold accent, and app canvas colors.</p>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Primary Color (Sidebar & Headers)</label>
+          <div class="flex items-center space-x-2">
+            <input type="color" id="theme-color-navy" value="#041625" oninput="document.getElementById('theme-color-navy-hex').value=this.value" class="h-9 w-14 rounded border border-slate-300 cursor-pointer p-0.5">
+            <input type="text" id="theme-color-navy-hex" value="#041625" oninput="document.getElementById('theme-color-navy').value=this.value" class="flex-1 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2 font-mono uppercase">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Accent / Highlight Color</label>
+          <div class="flex items-center space-x-2">
+            <input type="color" id="theme-color-gold" value="#BA8646" oninput="document.getElementById('theme-color-gold-hex').value=this.value" class="h-9 w-14 rounded border border-slate-300 cursor-pointer p-0.5">
+            <input type="text" id="theme-color-gold-hex" value="#BA8646" oninput="document.getElementById('theme-color-gold').value=this.value" class="flex-1 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-2 font-mono uppercase">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Presets</label>
+          <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold">
+            <button onclick="applyPresetTheme('#041625', '#BA8646')" class="p-2 border border-slate-200 rounded-xl hover:border-brandGold flex items-center justify-center space-x-1">
+              <span class="w-3 h-3 rounded-full bg-[#041625]"></span>
+              <span class="w-3 h-3 rounded-full bg-[#BA8646]"></span>
+              <span>Elevate</span>
+            </button>
+            <button onclick="applyPresetTheme('#0f172a', '#3b82f6')" class="p-2 border border-slate-200 rounded-xl hover:border-brandGold flex items-center justify-center space-x-1">
+              <span class="w-3 h-3 rounded-full bg-[#0f172a]"></span>
+              <span class="w-3 h-3 rounded-full bg-[#3b82f6]"></span>
+              <span>Slate</span>
+            </button>
+            <button onclick="applyPresetTheme('#1c1917', '#10b981')" class="p-2 border border-slate-200 rounded-xl hover:border-brandGold flex items-center justify-center space-x-1">
+              <span class="w-3 h-3 rounded-full bg-[#1c1917]"></span>
+              <span class="w-3 h-3 rounded-full bg-[#10b981]"></span>
+              <span>Emerald</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex justify-end space-x-2 pt-2">
+          <button onclick="closeModal('modal-theme')" class="px-4 py-2 bg-slate-100 text-slate-600 text-xs font-semibold rounded-xl">Cancel</button>
+          <button onclick="saveThemeSettings()" class="px-4 py-2 bg-brandGold hover:bg-brandGoldHover text-white font-bold text-xs rounded-xl">Apply Theme</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: VIEW EXPENSE RECEIPT IMAGE -->
+  <div id="modal-view-receipt" class="fixed inset-0 bg-brandNavy/70 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-5 shadow-2xl relative space-y-3">
+      <button onclick="closeModal('modal-view-receipt')" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+      <h3 id="view-receipt-title" class="text-sm font-bold text-brandNavy">Receipt Attachment</h3>
+      <div class="max-h-96 overflow-auto bg-slate-50 rounded-xl border border-slate-200 p-2 flex items-center justify-center">
+        <img id="view-receipt-img" src="" alt="Receipt" class="max-w-full rounded-lg">
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: OWNER PIN VERIFICATION MODAL -->
+  <div id="modal-owner-pin" class="fixed inset-0 bg-brandNavy/70 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-xs p-6 shadow-2xl relative text-center space-y-4">
+      <button onclick="closeModal('modal-owner-pin')" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+      <div class="w-12 h-12 bg-brandLightGold text-brandGold rounded-2xl mx-auto flex items-center justify-center text-xl">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-brandNavy">Enter Owner PIN</h3>
+        <p class="text-xs text-slate-500 mt-1">Unlock profit analytics, vendor orders & payroll.</p>
+      </div>
+      <input type="password" id="owner-pin-input" maxlength="4" placeholder="••••" onkeyup="if(event.key==='Enter') verifyOwnerPin()" class="w-36 mx-auto text-center tracking-[0.5em] font-mono text-lg font-bold bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:border-brandGold">
+      <button onclick="verifyOwnerPin()" class="w-full bg-brandNavy hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs">Unlock Owner Mode</button>
+      <p class="text-[10px] text-slate-400">Default PIN: 1234 (Changeable in Settings)</p>
+    </div>
+  </div>
+
+  <!-- MODAL 3: PRINTABLE INVOICE, WARRANTY CARD & PRICE-FREE DELIVERY CHALLAN -->
+  <div id="modal-invoice" class="fixed inset-0 bg-brandNavy/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Toolbar & PDF Customizer Options -->
+      <div class="p-4 bg-brandNavy text-white flex flex-col sm:flex-row justify-between items-center gap-3 no-print">
+        <div class="flex items-center space-x-2">
+          <i class="fa-solid fa-file-invoice text-brandGold"></i>
+          <span id="inv-toolbar-title" class="text-sm font-bold">Order Receipt & Delivery Challan</span>
+        </div>
+        
+        <!-- Toggle Controls for Customer PDF / Driver Challan -->
+        <div class="flex flex-wrap items-center gap-3 text-xs font-medium bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700">
+          <label id="inv-opt-challan-wrap" class="flex items-center space-x-1.5 cursor-pointer text-amber-300 font-bold">
+            <input type="checkbox" id="inv-opt-challan" onchange="toggleInvoiceOptions()" class="rounded text-brandGold focus:ring-0">
+            <span>Delivery Challan (Hide Prices)</span>
+          </label>
+          <label id="inv-opt-gst-wrap" class="flex items-center space-x-1.5 cursor-pointer hidden">
+            <input type="checkbox" id="inv-opt-gst" onchange="toggleInvoiceOptions()" class="rounded text-brandGold focus:ring-0">
+            <span>GST Note</span>
+          </label>
+          <label id="inv-opt-warranty-wrap" class="flex items-center space-x-1.5 cursor-pointer">
+            <input type="checkbox" id="inv-opt-warranty" onchange="toggleInvoiceOptions()" class="rounded text-brandGold focus:ring-0">
+            <span>Warranty Card</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button id="inv-whatsapp-btn" onclick="shareCurrentDocWhatsApp()" class="px-3 py-1.5 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-xs rounded-lg flex items-center space-x-1 transition-all shadow-md">
+            <i class="fa-brands fa-whatsapp text-sm"></i>
+            <span>WhatsApp</span>
+          </button>
+          <button onclick="downloadCustomerPDF()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg flex items-center space-x-1 transition-all shadow-md">
+            <i class="fa-solid fa-file-pdf"></i>
+            <span>PDF</span>
+          </button>
+          <button onclick="window.print()" class="px-3 py-1.5 bg-brandGold hover:bg-brandGoldHover text-white font-bold text-xs rounded-lg flex items-center space-x-1 transition-all">
+            <i class="fa-solid fa-print"></i>
+            <span>Print</span>
+          </button>
+          <button onclick="closeModal('modal-invoice')" class="px-3 py-1.5 bg-slate-800 text-slate-300 text-xs rounded-lg">Close</button>
+        </div>
+      </div>
+
+      <!-- Printable Document Container -->
+      <div id="printable-invoice" class="p-8 bg-white text-slate-900 font-sans overflow-y-auto flex-1">
+        <!-- Invoice Header -->
+        <div class="flex justify-between items-start border-b-2 border-brandNavy/10 pb-5 mb-5">
+          <div class="flex items-start space-x-4">
+            <div id="inv-modal-logo-wrap" class="h-14 max-w-[160px] bg-white rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0">
+              <img id="inv-modal-logo-img" src="" alt="Brand Logo" class="h-full w-auto object-contain">
+            </div>
+            <div>
+              <h1 id="inv-modal-brand-name" class="text-2xl font-black text-brandNavy tracking-tight">ELEVATE SPACES</h1>
+              <p class="text-xs font-semibold text-brandGold uppercase tracking-wider">Premium Door Showroom & Direct Manufacturer</p>
+              <p id="inv-modal-brand-address" class="text-[11px] text-slate-500 mt-0.5">Main Road, Hardware Market</p>
+              <p id="inv-modal-brand-phone" class="text-[11px] text-slate-500">Contact: +91 98765 43210</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <span id="inv-modal-badge" class="bg-brandNavy text-white font-bold text-xs px-3 py-1 rounded">CUSTOMER RECEIPT</span>
+            <p class="text-xs font-bold text-brandNavy mt-2">Doc #: <span id="inv-modal-number">INV-1001</span></p>
+            <p class="text-xs text-slate-500">Date: <span id="inv-modal-date">01-Jan-2026</span></p>
+          </div>
+        </div>
+
+        <!-- Customer, Site Address & Carpenter Details -->
+        <div class="mb-5 bg-slate-50 p-4 rounded-xl flex justify-between gap-4 text-xs border border-slate-200">
+          <div class="space-y-1">
+            <p class="text-slate-400 font-semibold uppercase text-[10px]">Customer & Site Delivery Details:</p>
+            <p id="inv-modal-cust-name" class="font-bold text-brandNavy text-sm">Customer Name</p>
+            <p id="inv-modal-cust-phone" class="text-slate-600">Phone: -</p>
+            <p id="inv-modal-site-address" class="text-slate-700 font-medium hidden"><i class="fa-solid fa-location-dot text-brandGold mr-1"></i><span></span></p>
+          </div>
+          <div class="text-right space-y-1">
+            <div id="inv-modal-pay-info-wrap">
+              <p class="text-slate-400 font-semibold uppercase text-[10px]">Payment Status:</p>
+              <p id="inv-modal-paystatus" class="font-bold text-emerald-600">PAID FULL</p>
+              <p id="inv-modal-paymode" class="text-slate-600">Mode: Cash</p>
+            </div>
+            <p id="inv-modal-delivery-meta" class="text-[11px] text-slate-600 font-semibold pt-1 hidden"></p>
+          </div>
+        </div>
+
+        <!-- Items Table -->
+        <table class="w-full text-left text-xs mb-6">
+          <thead>
+            <tr class="border-b-2 border-slate-200 uppercase text-slate-500 font-bold">
+              <th class="py-2.5">Item & Custom Specs</th>
+              <th class="py-2.5">Mounting</th>
+              <th class="py-2.5 text-center">Qty</th>
+              <th class="py-2.5 text-right inv-price-col">Unit Price</th>
+              <th class="py-2.5 text-right inv-price-col">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="inv-modal-tbody" class="divide-y divide-slate-100 font-medium">
+            <!-- Dynamic rows -->
+          </tbody>
+        </table>
+
+        <!-- Summary Totals (Hidden when in Price-Free Delivery Challan Mode) -->
+        <div id="inv-modal-financial-footer" class="flex justify-between items-start gap-4 text-xs border-b border-slate-200 pb-6 mb-6">
+          <div class="w-1/2 space-y-2">
+            <!-- Optional GST Breakdown Box -->
+            <div id="inv-modal-gst-box" class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1 hidden">
+              <p class="font-bold text-brandNavy text-[11px] flex items-center space-x-1">
+                <i class="fa-solid fa-file-contract text-brandGold"></i>
+                <span>Tax & Composition GST Note:</span>
+              </p>
+              <p class="text-[10px] text-slate-500 leading-normal">
+                Prices billed are inclusive of all taxes. Business operates under GST Composition Scheme.
+              </p>
+            </div>
+
+            <!-- Showroom UPI / Bank Payment Details -->
+            <div id="inv-modal-upi-box" class="p-3 bg-brandLightGold/50 rounded-xl border border-brandGold/30 space-y-0.5 hidden">
+              <p class="font-bold text-brandNavy text-[10px] uppercase tracking-wider">Payment / Balance Transfer Details:</p>
+              <p id="inv-modal-upi-text" class="text-[11px] font-semibold text-slate-700"></p>
+            </div>
+          </div>
+
+          <div class="w-64 space-y-2 ml-auto text-right">
+            <div class="flex justify-between text-slate-600">
+              <span>Subtotal:</span>
+              <span id="inv-modal-subtotal" class="font-semibold">₹0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>Discount Offered:</span>
+              <span id="inv-modal-discount" class="font-semibold">₹0.00</span>
+            </div>
+            <div class="flex justify-between text-sm font-bold border-t border-slate-200 pt-2 text-brandNavy">
+              <span>Grand Total:</span>
+              <span id="inv-modal-grandtotal" class="text-brandGold text-base">₹0.00</span>
+            </div>
+            <div id="inv-modal-advance-breakdown" class="border-t border-slate-300 pt-2 space-y-1 text-xs hidden">
+              <div class="flex justify-between text-emerald-700 font-bold">
+                <span>Advance Paid:</span>
+                <span id="inv-modal-advance-amount">₹0.00</span>
+              </div>
+              <div class="flex justify-between text-amber-700 font-bold">
+                <span>Balance Due on Delivery:</span>
+                <span id="inv-modal-baldue-amount">₹0.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Receiver / Driver Signature Box (Shown on Delivery Challan Mode) -->
+        <div id="inv-modal-challan-signatures" class="grid grid-cols-2 gap-8 pt-6 pb-4 text-xs text-slate-600 hidden">
+          <div class="border-t border-slate-300 pt-2 text-center">
+            <p class="font-bold text-brandNavy">Authorized Dispatch Signature</p>
+            <p class="text-[10px] text-slate-400">Checked & Loaded at Showroom</p>
+          </div>
+          <div class="border-t border-slate-300 pt-2 text-center">
+            <p class="font-bold text-brandNavy">Customer / Site Carpenter Signature</p>
+            <p class="text-[10px] text-slate-400">Received Doors in Good Condition</p>
+          </div>
+        </div>
+
+        <!-- Dynamic Product-Wise Warranty Certificate Box -->
+        <div id="inv-modal-warranty-box" class="p-4 bg-amber-50/60 border-2 border-dashed border-amber-300 rounded-xl space-y-3 text-xs mb-6 hidden">
+          <div class="flex justify-between items-center border-b border-amber-200/80 pb-2">
+            <span class="font-bold text-brandNavy uppercase tracking-wider text-[11px] flex items-center space-x-1.5">
+              <i class="fa-solid fa-shield-halved text-brandGold"></i>
+              <span>OFFICIAL PRODUCT WARRANTY CERTIFICATE</span>
+            </span>
+            <span class="bg-brandGold text-white font-bold text-[10px] px-2.5 py-0.5 rounded-full uppercase shadow-xs">Verified Guarantee</span>
+          </div>
+          <div id="inv-modal-warranty-items-list" class="space-y-2 text-[11px] text-slate-700">
+            <!-- Dynamic Item Warranty Breakdown populated via JS -->
+          </div>
+          <div class="border-t border-amber-200/80 pt-2 text-[10px] text-slate-600">
+            <p><b>Warranty Claim Policy:</b> This original invoice acts as your proof of coverage. Physical verification is required for claims. Normal wear & tear or unauthorized structural modifications are excluded.</p>
+          </div>
+        </div>
+
+        <!-- Footer Terms -->
+        <div class="mt-6 border-t border-slate-200 pt-4 text-[10px] text-slate-500 text-center space-y-1">
+          <p id="inv-modal-footer-thankyou" class="font-semibold text-slate-700">Thank you for trusting Elevate Spaces for your architectural doors & hardware!</p>
+          <p id="inv-modal-footer-terms">Goods once sold cannot be returned unless manufacturing defects are reported within 7 days of delivery.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase project config + application logic -->
+  <script src="firebaseCofig.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

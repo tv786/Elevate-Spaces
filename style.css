@@ -1,0 +1,78 @@
+    :root {
+      --color-navy: #041625;
+      --color-gold: #BA8646;
+      --color-gold-hover: #a3733a;
+      --color-light-gold: #f7f1e8;
+      --color-bg: #F8FAFC;
+    }
+    
+    .bg-brandNavy { background-color: var(--color-navy) !important; }
+    .text-brandNavy { color: var(--color-navy) !important; }
+    .border-brandNavy { border-color: var(--color-navy) !important; }
+
+    .bg-brandGold { background-color: var(--color-gold) !important; }
+    .text-brandGold { color: var(--color-gold) !important; }
+    .border-brandGold { border-color: var(--color-gold) !important; }
+    .hover\:bg-brandGoldHover:hover { background-color: var(--color-gold-hover) !important; }
+
+    .bg-brandLightGold { background-color: var(--color-light-gold) !important; }
+    .bg-surfaceBg { background-color: var(--color-bg) !important; }
+
+    /* Collapsible Sidebar Styles */
+    #app-sidebar {
+      transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @media (min-width: 768px) {
+      #app-sidebar.sidebar-collapsed {
+        width: 5rem;
+      }
+      #app-sidebar.sidebar-collapsed .sidebar-hide-collapsed {
+        display: none !important;
+      }
+      #app-sidebar.sidebar-collapsed .nav-btn {
+        justify-content: center;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+      }
+      #app-sidebar.sidebar-collapsed .sidebar-header-wrap {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+        justify-content: center;
+      }
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-invoice, #printable-invoice * {
+        visibility: visible;
+      }
+      #printable-invoice {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 24px;
+        background: white !important;
+        color: black !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
