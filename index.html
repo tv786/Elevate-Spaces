@@ -3492,6 +3492,7 @@
                 ${isStaff ? '' : `
                 <div class="flex space-x-2 pt-1.5">
                   <button onclick="openEditDoorModal('${d.id}')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-1.5 rounded-lg transition-colors">Edit Sizes & Prices</button>
+                  <button onclick="openDuplicateDoorModal('${d.id}')" class="px-2.5 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs py-1.5 rounded-lg transition-colors" title="Duplicate this model"><i class="fa-solid fa-copy"></i></button>
                   <button onclick="deleteDoorItem('${d.id}')" class="px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs py-1.5 rounded-lg transition-colors"><i class="fa-solid fa-trash"></i></button>
                 </div>
                 `}
@@ -3543,20 +3544,21 @@
     window.addDoorVariantRow = function(size = '84" x 36"', purchasePrice = '', sellingPrice = '', stock = 0) {
       const container = document.getElementById('door-variants-container');
       if (!container) return;
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const row = document.createElement('div');
       row.className = 'door-variant-row grid grid-cols-12 gap-1.5 items-center';
       row.innerHTML = `
         <div class="col-span-4">
-          <input type="text" required value="${size}" placeholder='e.g. 84" x 36"' class="var-size w-full bg-white border border-slate-200 rounded-lg p-1.5 text-xs font-bold text-brandNavy">
+          <input type="text" required value="${esc(size)}" placeholder='e.g. 84" x 36"' class="var-size w-full bg-white border border-slate-200 rounded-lg p-1.5 text-xs font-bold text-brandNavy">
         </div>
         <div class="col-span-3">
-          <input type="number" required value="${purchasePrice}" placeholder="5000" class="var-cost w-full bg-white border border-slate-200 rounded-lg p-1.5 text-xs">
+          <input type="number" required value="${esc(purchasePrice)}" placeholder="5000" class="var-cost w-full bg-white border border-slate-200 rounded-lg p-1.5 text-xs">
         </div>
         <div class="col-span-3">
-          <input type="number" required value="${sellingPrice}" placeholder="7500" class="var-sell w-full bg-white border border-slate-200 rounded-lg p-1.5 text-xs font-bold text-brandGold">
+          <input type="number" required value="${esc(sellingPrice)}" placeholder="7500" class="var-sell w-full bg-white border border-slate-200 rounded-lg p-1.5 text-xs font-bold text-brandGold">
         </div>
         <div class="col-span-2 flex items-center space-x-1">
-          <input type="number" min="0" value="${stock}" class="var-stock w-full bg-white border border-slate-200 rounded-lg p-1.5 text-xs text-center">
+          <input type="number" min="0" value="${esc(stock)}" class="var-stock w-full bg-white border border-slate-200 rounded-lg p-1.5 text-xs text-center">
           <button type="button" onclick="removeDoorVariantRow(this)" class="text-rose-500 hover:text-rose-700 px-1" title="Remove Size"><i class="fa-solid fa-xmark"></i></button>
         </div>
       `;
@@ -3588,10 +3590,18 @@
     };
 
     window.openEditDoorModal = function(id) {
-      const door = window.appState.doors.find(d => d.id === id);
+      window.populateDoorForm(id, false);
+    };
+
+    window.openDuplicateDoorModal = function(id) {
+      window.populateDoorForm(id, true);
+    };
+
+    window.populateDoorForm = function(id, asDuplicate) {
+      const door = window.appState.doors.find(d => d.id === id || d.fbId === id);
       if (!door) return;
-      document.getElementById('door-edit-id').value = door.id;
-      document.getElementById('door-title').value = door.title;
+      document.getElementById('door-edit-id').value = asDuplicate ? '' : door.id;
+      document.getElementById('door-title').value = asDuplicate ? `${door.title} (Copy)` : door.title;
       document.getElementById('door-material').value = door.material;
       document.getElementById('door-style').value = door.style;
       document.getElementById('door-source').value = door.source;
@@ -3617,7 +3627,7 @@
         document.getElementById('door-img-preview-box').classList.add('hidden');
       }
       
-      document.getElementById('door-modal-title').innerText = 'Edit Door & Size Pricing';
+      document.getElementById('door-modal-title').innerText = asDuplicate ? 'Duplicate Door Model' : 'Edit Door & Size Pricing';
       document.getElementById('modal-add-door').classList.remove('hidden');
     };
 
@@ -3729,7 +3739,10 @@
               <div class="flex-1 min-w-0">
                 <div class="flex justify-between items-center mb-0.5">
                   <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-brandNavy text-white">${d.material}</span>
-                  <span class="text-[9px] font-semibold text-brandGold">${d.style}</span>
+                  <span class="flex items-center space-x-1">
+                    <span class="text-[9px] font-semibold text-brandGold">${d.style}</span>
+                    ${window.appState.isStaffMode ? '' : `<button type="button" onclick="openDuplicateDoorModal('${d.id}')" class="text-slate-300 hover:text-brandGold text-[10px] px-0.5" title="Duplicate this model"><i class="fa-solid fa-copy"></i></button>`}
+                  </span>
                 </div>
                 <h5 class="font-bold text-xs text-brandNavy line-clamp-1">${d.title}</h5>
                 <p class="text-[10px] text-slate-400 mt-0.5">Click a size below to add:</p>
